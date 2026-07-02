@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compras FAG — Engenharia Agrícola</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Projeto FAG · Engenharia Agrícola</p>
+          <h1>Rodadas de compras</h1>
+        </div>
+        <div class="top-actions">
+          <button class="secondary" id="loadSaveBtn" type="button">Importar dados</button>
+          <input class="hidden-file" id="loadSaveInput" type="file" accept="application/json,.json,.fagsave">
+          <button class="secondary" id="saveStateFileBtn" type="button">Baixar dados</button>
+          <button class="primary" id="printBtn" type="button">Imprimir</button>
+        </div>
+      </header>
+
+      <nav class="tabs" aria-label="Seções do programa">
+        <button class="tab active" type="button" data-tab="painel">Painel</button>
+        <button class="tab" type="button" data-tab="compras">Compras</button>
+        <button class="tab" type="button" data-tab="checklist">Checklist</button>
+        <button class="tab" type="button" data-tab="prestacao">Prestação</button>
+        <button class="tab" type="button" data-tab="regras">Regras</button>
+      </nav>
+
+      <main>
+        <section class="tab-panel active" id="painel" aria-labelledby="Painel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Resumo operacional</p>
+              <h2>Painel</h2>
+            </div>
+            <span id="saveStateLabel" class="save-state">Dados locais</span>
+          </div>
+          <div id="dashboard"></div>
+        </section>
+
+        <section class="tab-panel" id="compras" aria-labelledby="Compras">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Preenchimento pelos responsáveis</p>
+              <h2>Itens aprovados</h2>
+            </div>
+            <button class="secondary" id="resetFiltersBtn" type="button">Limpar filtros</button>
+          </div>
+
+          <div class="info-banner">
+            <strong>Como preencher</strong>
+            <span>Selecione seu nome no filtro “Responsável”, abra cada item e informe especificação, links, fornecedor, entrega e conferência. Itens incompletos permanecem para a próxima rodada.</span>
+          </div>
+
+          <div class="toolbar">
+            <label>
+              Buscar
+              <input id="searchInput" type="search" placeholder="Item, fornecedor ou documento">
+            </label>
+            <label>
+              Natureza
+              <select id="typeFilter">
+                <option value="todos">Todas</option>
+                <option value="custeio">Custeio</option>
+                <option value="capital">Capital</option>
+              </select>
+            </label>
+            <label>
+              Responsável
+              <select id="groupFilter"></select>
+            </label>
+            <label>
+              Status
+              <select id="statusFilter"></select>
+            </label>
+            <label class="check-inline">
+              <input id="pendingOnlyFilter" type="checkbox">
+              Com pendências
+            </label>
+          </div>
+
+          <div id="purchaseTable"></div>
+        </section>
+
+        <section class="tab-panel" id="checklist" aria-labelledby="Checklist">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Antes de comprar</p>
+              <h2>Checklist</h2>
+            </div>
+            <button class="secondary" id="clearChecklistBtn" type="button">Desmarcar</button>
+          </div>
+          <div id="checklistView"></div>
+        </section>
+
+        <section class="tab-panel" id="prestacao" aria-labelledby="Prestação">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Documentos e fechamento</p>
+              <h2>Prestação</h2>
+            </div>
+            <button class="secondary" id="exportCsvBtn" type="button">Exportar CSV</button>
+          </div>
+          <div id="accountabilityView"></div>
+        </section>
+
+        <section class="tab-panel" id="regras" aria-labelledby="Regras">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Edital, manual e proposta</p>
+              <h2>Regras</h2>
+            </div>
+          </div>
+          <div id="rulesView"></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop hidden" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <form class="modal" id="itemForm">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="modalNature"></p>
+            <h2 id="modalTitle">Editar item</h2>
+          </div>
+          <button class="icon-button" id="closeModalBtn" type="button" aria-label="Fechar">x</button>
+        </div>
+
+        <div id="modalSummary" class="modal-summary"></div>
+
+        <section class="form-section">
+          <div class="form-section-title">
+            <h3>Solicitação da compra</h3>
+            <span>Campos marcados com * são necessários para validar o item.</span>
+          </div>
+          <div class="form-grid">
+          <label>
+            Status
+            <select name="status" id="formStatus"></select>
+          </label>
+          <label>
+            Rodada
+            <select name="round" id="formRound">
+              <option value="">Selecionar</option>
+              <option value="Rodada 1">Rodada 1</option>
+              <option value="Rodada 2">Rodada 2</option>
+              <option value="Rodada 3">Rodada 3</option>
+              <option value="Rodada 4">Rodada 4</option>
+              <option value="Rodada 5">Rodada 5</option>
+              <option value="Rodada 6">Rodada 6</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Especificação mínima *
+            <textarea name="minimumSpecification" id="formSpecification" rows="3" placeholder="Descreva características, medidas, capacidade, modelo de referência ou requisitos mínimos"></textarea>
+          </label>
+          <label>
+            Quantidade *
+            <input name="quantity" id="formQty" type="text">
+          </label>
+          <label>
+            Prioridade
+            <select name="priority" id="formPriority">
+              <option value="">Selecionar</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Link principal de compra *
+            <input name="primaryLink" id="formPrimaryLink" type="url" placeholder="https://">
+          </label>
+          <label class="span-2">
+            Link alternativo *
+            <input name="alternateLink" id="formAlternateLink" type="url" placeholder="https://">
+          </label>
+          <label>
+            Valor com frete *
+            <input name="amountWithShipping" id="formAmountWithShipping" type="number" min="0" step="0.01">
+          </label>
+          <label>
+            Fornecedor *
+            <input name="supplier" id="formSupplier" type="text">
+          </label>
+          <label>
+            CNPJ
+            <input name="cnpj" id="formCnpj" type="text">
+          </label>
+          <label>
+            Emite nota fiscal? *
+            <select name="issuesInvoice" id="formIssuesInvoice">
+              <option value="">Selecionar</option>
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </label>
+          <label>
+            Compra à vista? *
+            <select name="cashPurchase" id="formCashPurchase">
+              <option value="">Selecionar</option>
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </label>
+          <label>
+            Local de entrega *
+            <input name="deliveryLocation" id="formDeliveryLocation" type="text" placeholder="Bloco, laboratório ou endereço">
+          </label>
+          <label>
+            Pessoa responsável pela conferência *
+            <input name="receivingResponsible" id="formReceivingResponsible" type="text">
+          </label>
+          </div>
+        </section>
+
+        <section class="quote-upload-block">
+          <div class="quote-upload-title">
+            <h3>Orçamentos</h3>
+            <p>Envie imagem ou PDF para orçamento principal, orçamento 2 e orçamento 3.</p>
+          </div>
+          <div id="quoteUploadView"></div>
+        </section>
+
+        <section class="form-section">
+          <div class="form-section-title">
+            <h3>Compra e recebimento</h3>
+            <span>Preencha esta parte à medida que o processo avançar.</span>
+          </div>
+          <div class="form-grid">
+            <label>
+              Quantidade comprada
+              <input name="qtyPurchased" id="formQtyPurchased" type="text">
+            </label>
+            <label>
+              Valor pago
+              <input name="paidValue" id="formPaidValue" type="number" min="0" step="0.01">
+            </label>
+            <label>
+              Data da compra
+              <input name="purchaseDate" id="formDate" type="date">
+            </label>
+            <label>
+              Data prevista de entrega
+              <input name="expectedDeliveryDate" id="formExpectedDeliveryDate" type="date">
+            </label>
+            <label>
+              Data de recebimento
+              <input name="receivedDate" id="formReceivedDate" type="date">
+            </label>
+            <label>
+              Item entregue corretamente?
+              <select name="receivedCorrectly" id="formReceivedCorrectly">
+                <option value="">Aguardando recebimento</option>
+                <option value="Sim">Sim</option>
+                <option value="Não">Não</option>
+              </select>
+            </label>
+            <label>
+              Documento fiscal
+              <input name="docNumber" id="formDocNumber" type="text" placeholder="Número da NF, cupom ou recibo">
+            </label>
+            <label>
+              Emitido em nome de
+              <select name="documentHolder" id="formDocumentHolder">
+                <option value="">Selecionar</option>
+                <option value="ufpr">UFPR</option>
+                <option value="portador">Portador do cartão</option>
+                <option value="terceiro">Terceiro</option>
+              </select>
+            </label>
+            <label>
+              Forma de pagamento
+              <select name="paymentMethod" id="formPaymentMethod">
+                <option value="">Selecionar</option>
+                <option value="credito_vista">Crédito à vista</option>
+                <option value="boleto">Boleto</option>
+                <option value="internet">Compra pela internet autorizada</option>
+                <option value="internacional">Compra internacional autorizada</option>
+              </select>
+            </label>
+            <label>
+              Orçamentos válidos
+              <input name="quotesCount" id="formQuotesCount" type="number" min="0" max="3" step="1">
+            </label>
+          </div>
+        </section>
+
+        <div class="check-grid">
+          <label><input id="formHasOriginDoc" type="checkbox"> Documento de origem anexado</label>
+          <label><input id="formHasExtract" type="checkbox"> Extrato/comprovante separado</label>
+          <label><input id="formHasAdvantage" type="checkbox"> Vantajosidade documentada</label>
+          <label><input id="formHasAteste" type="checkbox"> Ateste no verso ou equivalente</label>
+          <label><input id="formHasPatrimony" type="checkbox"> Registro patrimonial, se aplicável</label>
+          <label><input id="formHasSubstitution" type="checkbox"> Substituição/ajuste justificado</label>
+        </div>
+
+        <label class="full-label">
+          Observações
+          <textarea id="formNotes" rows="4"></textarea>
+        </label>
+
+        <div id="itemWarnings" class="warning-list"></div>
+
+        <div class="modal-actions">
+          <button class="secondary" id="deleteItemProgressBtn" type="button">Limpar registro</button>
+          <button class="primary" id="itemSaveBtn" type="submit">Salvar</button>
+        </div>
+      </form>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
